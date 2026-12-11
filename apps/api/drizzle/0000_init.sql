@@ -1,3 +1,4 @@
+-- initial schema
 CREATE TABLE `contracts` (
 	`id` text PRIMARY KEY NOT NULL,
 	`number` text NOT NULL,
