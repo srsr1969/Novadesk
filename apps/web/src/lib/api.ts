@@ -42,6 +42,79 @@ export type TicketListItem = {
   sla: { state: SlaState; label: string; target: string; usedPercent: number }
 }
 
+export type TicketEvent = {
+  id: number
+  kind: 'customer_message' | 'reply' | 'internal_note' | 'system'
+  author: string
+  body: string
+  createdAt: string
+}
+
+export type TicketDetail = {
+  id: number
+  code: string
+  title: string
+  priority: 1 | 2 | 3 | 4
+  status: TicketStatus
+  requiresOnsite: boolean
+  channel: TicketChannel | null
+  reportedAt: string
+  acknowledgedAt: string | null
+  onsiteAt: string | null
+  resolvedAt: string | null
+  customer: { id: string; name: string; contactName: string; contactPhone: string }
+  contract: Contract
+  site: { id: string; name: string } | null
+  engineer: { id: string; name: string; initials: string } | null
+  sla: {
+    stage: 'ack' | 'onsite' | 'resolve' | null
+    stageName: string
+    state: SlaState
+    remainingMinutes: number
+    usedPercent: number
+    label: string
+    target: string
+  }
+  events: TicketEvent[]
+}
+
+export type EngineerStatus = 'available' | 'busy' | 'en_route' | 'onsite' | 'off'
+
+export type EngineerSuggestion = {
+  engineerId: string
+  name: string
+  initials: string
+  team: string
+  status: EngineerStatus
+  etaMinutes: number
+  distanceKm: number
+  sameCustomer: boolean
+  fitsSla: boolean
+  lateByMinutes: number
+  currentSite: { id: string; name: string } | null
+}
+
+export type EngineerSuggestions = {
+  ticket: { code: string; siteId: string | null; requiresOnsite: boolean }
+  remainingMinutes: number
+  items: EngineerSuggestion[]
+}
+
+export type DispatchStatus = 'assigned' | 'en_route' | 'onsite' | 'done'
+
+export type Dispatch = {
+  id: number
+  ticketCode: string
+  engineerId: string
+  engineerName: string
+  status: DispatchStatus
+  etaMinutes: number
+  assignedAt: string
+  enRouteAt: string | null
+  onsiteAt: string | null
+  doneAt: string | null
+}
+
 type ApiError = { error: { code: string; message: string } }
 
 export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
@@ -85,6 +158,28 @@ const THAI_MONTHS = [
   'พ.ย.',
   'ธ.ค.'
 ]
+
+const timeFormat = new Intl.DateTimeFormat('th-TH', {
+  timeZone: 'Asia/Bangkok',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false
+})
+
+/** เวลา ISO เป็น HH:mm ตามเวลาประเทศไทย */
+export const formatTime = (iso: string) => timeFormat.format(new Date(iso))
+
+/** นาทีเป็นข้อความแสดงไม่เกิน 2 หน่วย เช่น 25 นาที, 1 ชม. 15 นาที */
+export const formatDuration = (totalMinutes: number) => {
+  const minutes = Math.max(0, Math.round(totalMinutes))
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest} นาที`
+  return rest === 0 ? `${hours} ชม.` : `${hours} ชม. ${rest} นาที`
+}
+
+/** ชื่อต้นของช่าง ใช้ในปุ่มและ Toast เช่น "ส่งวิชัยไปหน้างาน" */
+export const firstName = (fullName: string) => fullName.split(' ')[0] ?? fullName
 
 /** YYYY-MM-DD เป็นวันที่แบบไทย เช่น 30 ก.ย. 2569 */
 export const formatThaiDate = (date: string) => {
