@@ -1,0 +1,8 @@
+{
+  "name": "novadesk-team",
+  "displayName": "NovaDesk Team Standards",
+  "version": "1.0.0",
+  "description": "มาตรฐาน Endpoint, Handoff และ Subagents รีวิวและเขียนเทสต์",
+  "author": { "name": "Systems S Dev Team" },
+  "keywords": ["novadesk", "hono", "vitest", "review"]
+}

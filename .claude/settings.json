@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "novadesk-tools": {
+      "source": { "source": "github", "repo": "srsr1969/Novadesk" }
+    }
+  },
+  "enabledPlugins": {
+    "novadesk-team@novadesk-tools": true
+  }
+}

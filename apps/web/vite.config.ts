@@ -8,6 +8,6 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // ส่งต่อคำขอ /api ไปที่ NovaDesk API (พอร์ต 3000)
-    proxy: { '/api': 'http://localhost:3000' }
+    proxy: { '/api': process.env.API_URL ?? 'http://localhost:3000' }
   }
 })

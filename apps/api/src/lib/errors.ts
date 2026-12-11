@@ -25,6 +25,9 @@ export const notFound = (message: string) => new AppError(404, 'NOT_FOUND', mess
 /** ข้อมูลที่ส่งมาอ่านได้ แต่ทำตามไม่ได้ตามกติกาธุรกิจ เช่น สัญญาสิ้นสุดแล้ว */
 export const unprocessable = (code: string, message: string) => new AppError(422, code, message)
 
+/** สถานะปัจจุบันขัดแย้งกับสิ่งที่ขอ เช่น ส่งช่างซ้ำ หรือข้ามขั้นสถานะ */
+export const conflict = (code: string, message: string) => new AppError(409, code, message)
+
 export const validationError = (error: ZodError) => {
   const detail = error.issues
     .map((issue) =>
