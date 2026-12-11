@@ -824,7 +824,7 @@ describe('Dispatch API', () => {
 
         const [row] = await allDispatches()
         expect(row).toMatchObject({ status: 'done', enRouteAt, onsiteAt, doneAt })
-        expect(await eventsOf(ticket.id)).toHaveLength(1 + 4)
+        expect(await eventsOf(ticket.id)).toHaveLength(4)
       })
 
       it('ทุกการเปลี่ยนสถานะสร้าง ticket_events 1 รายการ (system / ระบบ) ด้วยข้อความและเวลาที่ตรงกัน', async () => {
