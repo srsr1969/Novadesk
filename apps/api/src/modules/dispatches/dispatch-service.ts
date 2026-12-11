@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from 'drizzle-orm'
+import { and, desc, eq, isNull, ne } from 'drizzle-orm'
 import type { Db } from '../../db/client'
 import {
   contracts,
@@ -231,6 +231,12 @@ export const createDispatch = async (db: Db, code: string, engineerId: string, n
     if (isUniqueViolation(err)) throw alreadyActive(ticket.code)
     throw err
   }
+}
+
+/** การส่งช่างทั้งหมด ใหม่สุดก่อน */
+export const listDispatches = async (db: Db) => {
+  const rows = await dispatchRow(db).orderBy(desc(dispatches.id))
+  return rows.map(toDispatchBody)
 }
 
 export const getDispatch = async (db: Db, id: number) => {

@@ -4,7 +4,12 @@ import { AppError } from '../../lib/errors'
 import { parseOrThrow } from '../../lib/validate'
 import { ticketCodeParam } from '../tickets/ticket-schema'
 import { createDispatchInput, dispatchIdParam, updateDispatchInput } from './dispatch-schema'
-import { createDispatch, suggestEngineers, updateDispatchStatus } from './dispatch-service'
+import {
+  createDispatch,
+  listDispatches,
+  suggestEngineers,
+  updateDispatchStatus
+} from './dispatch-service'
 
 const readJson = (request: Request) =>
   request.json().catch(() => {
@@ -22,6 +27,10 @@ export const dispatchRoutes = (db: Db, now: () => Date) =>
       const { code } = parseOrThrow(ticketCodeParam, c.req.param())
       const input = parseOrThrow(createDispatchInput, await readJson(c.req.raw))
       return c.json(await createDispatch(db, code, input.engineerId, now()), 201)
+    })
+    .get('/dispatches', async (c) => {
+      const items = await listDispatches(db)
+      return c.json({ items, total: items.length })
     })
     .patch('/dispatches/:id', async (c) => {
       const { id } = parseOrThrow(dispatchIdParam, c.req.param())
