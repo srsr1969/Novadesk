@@ -22,6 +22,13 @@
       "when": 1796358274010,
       "tag": "0002_common_nicolaos",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796983483360,
+      "tag": "0003_certain_nova",
+      "breakpoints": true
     }
   ]
 }
