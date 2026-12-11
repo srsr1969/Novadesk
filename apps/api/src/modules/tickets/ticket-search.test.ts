@@ -198,7 +198,7 @@ describe('SLA ที่แสดงผ่าน API (AC-6)', () => {
       contract: basic,
       ago: 10,
       state: 'ok',
-      label: 'ตอบรับ เหลือ 1 ชม. 50 นาที'
+      label: 'ตอบรับ เหลือ 1 ชม. 50 นาที ทำการ'
     },
     {
       name: 'Premium ถึงหน้างาน เหลือ 30 (=25% พอดี) ใกล้เกิน',
@@ -213,7 +213,7 @@ describe('SLA ที่แสดงผ่าน API (AC-6)', () => {
       contract: basic,
       ago: 60,
       state: 'ok',
-      label: 'ถึงหน้างาน เหลือ 23 ชม.',
+      label: 'ถึงหน้างาน เหลือ 8 ชม. ทำการ',
       extra: { status: 'acknowledged', requiresOnsite: true, ackAfter: 5 }
     },
     {
@@ -221,7 +221,7 @@ describe('SLA ที่แสดงผ่าน API (AC-6)', () => {
       contract: standard,
       ago: 60,
       state: 'ok',
-      label: 'แก้ไขเสร็จ เหลือ 2 วัน 23 ชม.',
+      label: 'แก้ไขเสร็จ เหลือ 2 วันทำการ 8 ชม.',
       extra: { priority: 4, status: 'in_progress', ackAfter: 5 }
     },
     {

@@ -3,9 +3,10 @@ import type { Db } from '../../db/client'
 import { contracts, customers, engineers, sites, ticketEvents, tickets } from '../../db/schema'
 import { notFound, unprocessable } from '../../lib/errors'
 import { bangkokDate } from '../../lib/thai-date'
-import { calcSla } from '../../legacy/sla'
 import { formatThaiDate, toTicketRow } from '../../legacy/ticket-utils'
 import { isContractActive } from '../contracts/contract-service'
+import { loadHolidays } from '../sla/holiday-service'
+import { calcSla } from '../sla/sla-engine'
 import { nextTicketCode } from './ticket-code'
 import type { CreateTicketInput, ListTicketsQuery } from './ticket-schema'
 
@@ -31,7 +32,7 @@ const codeNumber = (code: string) => Number(code.slice('ND-'.length))
  * รายการ Ticket ตามเงื่อนไข เรียงตามเวลาที่เหลือของ SLA ขั้นถัดไป น้อยไปมาก
  * Ticket ที่หยุดนับ SLA อยู่ท้ายสุด เวลาเท่ากันให้เลขใหม่ก่อน
  * ไม่ระบุ status จะไม่รวม Ticket ที่แก้ไขแล้ว (resolved)
- * (ยังใช้ legacy/ticket-utils ประกอบแถว)
+ * (ประกอบแถวด้วย legacy/ticket-utils แต่ SLA คำนวณด้วย modules/sla)
  */
 export const listTickets = async (db: Db, now: Date, filters: ListTicketsQuery = {}) => {
   const conditions: (SQL | undefined)[] = [
@@ -50,9 +51,15 @@ export const listTickets = async (db: Db, now: Date, filters: ListTicketsQuery =
     )
   }
 
-  const rows = await ticketRows(db).where(and(...conditions))
+  const [rows, holidaySet] = await Promise.all([
+    ticketRows(db).where(and(...conditions)),
+    loadHolidays(db)
+  ])
   return rows
-    .map((row) => toTicketRow(row, now))
+    .map((row) => ({
+      ...toTicketRow(row, now),
+      sla: calcSla(row.ticket, row.contract.tier, now, holidaySet)
+    }))
     .sort((a, b) => {
       const aPaused = a.sla.state === 'paused'
       const bPaused = b.sla.state === 'paused'
@@ -194,7 +201,7 @@ export const getTicketByCode = async (db: Db, code: string, now: Date) => {
     contract: row.contract,
     site: site ?? null,
     engineer: row.engineer,
-    sla: calcSla(row.ticket, row.contract.tier, now),
+    sla: calcSla(row.ticket, row.contract.tier, now, await loadHolidays(db)),
     events
   }
 }
