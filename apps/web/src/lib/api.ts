@@ -42,6 +42,27 @@ export type TicketListItem = {
   sla: { state: SlaState; label: string; target: string; usedPercent: number }
 }
 
+export type AlertRule = { id: string; title: string; description: string; enabled: boolean }
+export type TierRow = {
+  tier: ContractTier
+  tierLabel: string
+  hours: string
+  ack: string
+  onsite: string
+  resolve: string
+}
+export type SlaSummary = {
+  asOf: string
+  compliance: { percent: number | null; target: number; total: number; met: number }
+  breachNow: { count: number; maxOverdueMinutes: number }
+  riskWithinHour: { count: number; unassigned: number }
+  paused: { count: number }
+  attention: TicketListItem[]
+  breachByCustomer: { customerId: string; customerName: string; count: number }[]
+  tiers: TierRow[]
+  alertRules: AlertRule[]
+}
+
 type ApiError = { error: { code: string; message: string } }
 
 export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
@@ -63,6 +84,19 @@ export const postJson = async <T>(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     signal
+  })
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as ApiError | null
+    throw new Error(data?.error.message ?? `บันทึกไม่สำเร็จ (${res.status}) ลองใหม่อีกครั้ง`)
+  }
+  return (await res.json()) as T
+}
+
+export const patchJson = async <T>(path: string, body: unknown): Promise<T> => {
+  const res = await fetch(path, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
   })
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as ApiError | null

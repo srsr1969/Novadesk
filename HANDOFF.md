@@ -1,31 +1,49 @@
-# HANDOFF: Day 1 รับแจ้งเหตุและค้นหา Ticket (4 ธ.ค. 2569)
+# HANDOFF: Day 3 SLA Engine และหน้า SLA วันนี้ (11 ธ.ค. 2569)
 
-แผน: `docs/plans/day1-ticket-intake.md` | สาขา: `feature/ticket-intake` (ยังไม่ commit)
+Issue: #9 | แผน: Plan Mode ใน session | สาขา: `feature/sla-alerts` (ฐานจาก `main`)
 
 ## ทำเสร็จวันนี้
-- API AC-1 ถึง AC-4: `POST /api/tickets` (ตรวจสัญญา 422, เวลาไทย), ค้นหา/กรอง `q status tier customerId`, เรียงตาม SLA ที่เหลือ
-- แก้บั๊กเลข Ticket (`docs/issues/001`) เรียงตามตัวเลข + retry เมื่อเลขชน (ไม่เกิน 3 ครั้ง)
-- UI ขั้น B: ช่องค้นหา (หน่วง 300ms, ปุ่ม `/`), ตัวกรองลูกค้า/ระดับสัญญา, Dialog รับแจ้งเหตุ, แถวตารางตาม Mockup
-- `npm test` 104 ข้อ, typecheck, lint, Prettier (โค้ด) ผ่าน ตรวจ UI จริงด้วย Playwright แล้ว
+
+- SLA Engine ใหม่ใน `apps/api/src/modules/sla/`: เวลาทำการ 08:30-17:30 เวลาไทย, วันหยุดจากตาราง `holidays`, หยุดนับ, P4 (3 วันทำการ ทุกสัญญา), เกณฑ์ใกล้เกิน 25% เป้าหมายต่อสัญญาอยู่ที่เดียวใน `sla-engine.ts`
+- คิวงานและรายละเอียด Ticket ใช้ Engine ใหม่แทน `legacy/sla.ts` (ไฟล์ legacy ไม่ถูกแก้ และ `legacy/ticket-utils.ts` ยังใช้ประกอบแถว)
+- `GET /api/sla/summary` (กรอง `?tier=`) และ `PATCH /api/sla/alert-rules/:id` เปิดปิดกฎแจ้งเตือน
+- Migration ใหม่ `0003_certain_nova.sql` (ตาราง `alert_rules` + seed 4 กฎใน `seedReference`)
+- หน้า `/sla` ตาม Mockup 03 + เมนู "SLA วันนี้" ภาพจริง `docs/screenshots/day3-sla-dashboard.png`
+- `npm test` 284 ข้อ ผ่าน, `npm run typecheck` ผ่าน
 
 ## ไฟล์สำคัญ
-- API: `modules/tickets/` (`ticket-service/routes/schema/code.ts`), `lib/thai-date.ts`, `lib/errors.ts` (422)
-- เทสต์ใหม่: `ticket-intake.test.ts`, `ticket-search.test.ts` (แก้ `tickets.test.ts` ด้วย)
-- Migration ใหม่: `drizzle/0002_common_nicolaos.sql` (`channel` nullable)
-- UI: `pages/TicketListPage.tsx`, `components/{TicketTable,TicketFilters,NewTicketDialog,SlaFuse,EngineerCell}.tsx`, `lib/api.ts`
-- สำรองไฟล์ก่อนแก้: `C:\dev\novadesk-backup\`
 
-## ยังค้าง
-- ยังไม่ commit/push/PR (ต้องให้ทีมรีวิวก่อนรวม)
-- ยังไม่ได้ทดสอบ: ปิด API แล้วดูข้อความ Error, คีย์บอร์ดล้วน (Tab/Enter) ทั้ง Dialog
-- นอกขอบเขตรอบนี้: แท็บกรอง, ตัวกรองทีม/ช่าง, เมนูซ้ายที่เหลือ, แบ่งหน้า, ส่งช่าง, หน้ารายละเอียด Ticket
-- `npm run format:check` เตือน `AGENTS.md`, `CLAUDE.md`, `docs/plans/*.md` (ไฟล์ markdown เดิม ไม่ใช่โค้ด)
+- Engine: `modules/sla/{business-time,sla-format,sla-engine,sla-compliance,holiday-service}.ts`
+- API: `modules/sla/{sla-routes,sla-service,sla-schema}.ts` ลงทะเบียนใน `app.ts`
+- UI: `pages/SlaDashboardPage.tsx`, `components/AlertRuleList.tsx`, `lib/api.ts`
+- แก้เทสต์เดิม 3 ข้อใน `tickets/ticket-search.test.ts` (ข้อความ SLA เปลี่ยนเป็นนับเวลาทำการ เช่น "เหลือ 8 ชม. ทำการ")
+
+## ข้อตัดสินใจที่ควรรู้
+
+- P4 ของ Premium นับเวลาทำการ (design.md ระบุ "3 วันทำการ ทุกสัญญา") ต่างจาก legacy ที่นับนาฬิกา และ P4 ไม่มีขั้นตอบรับ
+- "ทำได้ตาม SLA 30 วัน" = ทุกขั้นที่เสร็จแล้วไม่เกินกำหนด และขั้นที่ค้างอยู่ยังไม่ถึงกำหนด (หยุดนับไม่นับว่าเกิน) ดู `sla-compliance.ts`
+- "จะเกินภายใน 1 ชม." ใช้เวลาที่เหลือของ Engine ตัวเดียวกับแถบ SLA (Premium นาฬิกา, Standard/Basic เวลาทำการ) ไม่เกิน 60 นาทีและยังไม่เกิน
+- ลำดับกฎแจ้งเตือนเรียงตาม `rowid` (ลำดับที่ seed)
+
+## ข้อจำกัดที่รู้จากการรีวิว (ยังไม่แก้)
+
+- **หยุดนับยังไม่หักเวลา**: Ticket ที่เป็น `waiting_customer` แสดง "หยุดนับ" แต่เวลาที่ผ่านไปช่วงหยุดยังถูกนับเมื่อกลับมานับต่อ (รวมใน `metSla` และ `stageDueAt`) ต้องมีคอลัมน์เก็บเวลาเริ่มหยุดนับ/นาทีที่หยุดสะสม (Migration ใหม่) และกติกาตอนกลับมานับต่อ
+- นาทีเหลือของ Premium (นาฬิกา) กับ Standard/Basic (เวลาทำการ) เทียบกันตรง ๆ ในการเรียงคิวและ "เกินนานที่สุด" ได้ไม่เป๊ะ (พฤติกรรมเดียวกับ legacy)
+- "ทำได้ตาม SLA" นับ Ticket ที่ยังเปิดและยังไม่ถึงกำหนดว่าทำได้ (ทำให้อัตราสูงกว่าวัดเฉพาะที่ปิดแล้ว)
+- `AlertRuleList` ไม่ซิงก์ค่ากฎกับเซิร์ฟเวอร์ตอนรีเฟรชอัตโนมัติ และเปลี่ยนตัวกรองสัญญาแล้วตัวเลขเก่าค้างจนโหลดเสร็จ
+
+## ยังไม่ได้ทำ (design.md ไม่ระบุพฤติกรรม ต้องถามก่อน)
+
+- ปุ่ม "ออกรายงาน SLA ประจำเดือน", ลิงก์ "แก้ไขกฎ", ช่องค้นหาและปุ่ม "รับแจ้งเหตุ" บนแถบด้านบนของหน้า `/sla`
+- ลิงก์ "ส่งช่าง" ในรายการ (ยังไม่มีหน้าส่งช่างบน `main` แถวที่ไม่มีช่างแสดง "ยังไม่มีช่าง")
+- บรรทัด "นานที่สุด 3 วัน" ของช่องหยุดนับ: ฐานข้อมูลยังไม่เก็บเวลาที่เริ่มหยุดนับ
+- กฎแจ้งเตือนเป็นแค่สวิตช์เก็บค่า ยังไม่มีตัวส่งการแจ้งเตือนจริง (LINE ฯลฯ)
+- รายการ "ต้องจัดการก่อน" แสดงทุก Ticket ที่เกินและใกล้เกิน (ไม่จำกัดจำนวน)
 
 ## ข้อควรระวังพรุ่งนี้
-- ฐานพัฒนามี ND-2045 ที่สร้างตอนทดสอบ UI `npm run db:reset` ลบทิ้งได้ (ลบข้อมูลทั้งฐาน ขออนุญาตก่อน)
-- หลังมี Migration ใหม่ต้อง `db:reset` ก่อนรัน ไม่เช่นนั้น API ตอบ 500 (`no such column channel`)
-- SLA ของ Standard/Basic ยังนับนาฬิกาปกติ (legacy) ต่างจาก Mockup (design.md 9.5 ต้องมี Unit Test SLA ครบก่อนแสดงจริง) งานวันที่ 3 จะแทนที่ด้วย SLA Engine ใน `modules/sla/` ซึ่งต้องใช้ Plan Mode
-- Error จาก Zod มีรูป `ข้อมูลไม่ถูกต้อง field: ข้อความ` Dialog ตัดชื่อ field ออกด้วย regex ถ้าแก้รูปแบบฝั่ง API ต้องแก้ `friendlyMessage` ใน `NewTicketDialog.tsx`
-- ใช้ `MSYS_NO_PATHCONV=1 npm run shot -- /tickets` ใน Git Bash ไม่เช่นนั้น `/tickets` ถูกแปลงเป็นพาธ Windows
-- หลัง Prettier เขียนไฟล์ Vite บางครั้งอ่านได้ว่างเปล่า (หน้าขาว) แก้ด้วย touch ไฟล์
-- ห้ามแก้ `legacy/` และ Migration 0000/0001
+
+- หลังดึงสาขานี้ต้อง `npm run db:reset` (มี Migration ใหม่ ไม่เช่นนั้น `/api/sla/summary` ตอบ 500 `no such table: alert_rules`) ลบข้อมูลทั้งฐาน ขออนุญาตก่อน
+- `npm run lint` มี Error เดิมใน `.claude/hooks/session-context.mjs` (no-empty) ไม่ใช่จากสาขานี้ CI ยังไม่รัน lint
+- Job `review` และ `@claude` บน GitHub ล้มเหลวจนกว่าจะติดตั้ง Claude GitHub App และตั้ง `ANTHROPIC_API_KEY`
+- ใน Git Bash ใช้ `MSYS_NO_PATHCONV=1 npm run shot -- /sla`
+- ห้ามแก้ `legacy/` และ Migration 0000-0003

@@ -1,5 +1,6 @@
 import type { Db } from './client'
 import {
+  alertRules,
   contracts,
   customers,
   engineers,
@@ -340,12 +341,41 @@ export const buildHolidays = (years: number[]) => {
     .map(([date, name]) => ({ date, name }))
 }
 
+// กฎแจ้งเตือนตั้งต้นตาม Mockup 03 (กฎสุดท้ายปิดไว้)
+const ALERT_RULES = [
+  {
+    id: 'near-breach-25',
+    title: 'เหลือเวลา 25% ของ SLA ขั้นใดก็ได้',
+    description: 'แจ้งช่างผู้รับผิดชอบทาง LINE',
+    enabled: true
+  },
+  {
+    id: 'engineer-late',
+    title: 'เวลาเดินทางของช่างเกินเวลาที่เหลือก่อนถึงหน้างาน',
+    description: 'แจ้งหัวหน้าทีมให้ส่งช่างคนอื่น',
+    enabled: true
+  },
+  {
+    id: 'breach',
+    title: 'เกิน SLA',
+    description: 'แจ้งหัวหน้าทีมและผู้ดูแลลูกค้า (Account)',
+    enabled: true
+  },
+  {
+    id: 'premium-p1-unassigned-10',
+    title: 'P1 ของสัญญา Premium ยังไม่มีช่างเกิน 10 นาที',
+    description: 'แจ้งทุกคนในทีม',
+    enabled: false
+  }
+] satisfies (typeof alertRules.$inferInsert)[]
+
 export const seedReference = async (db: Db) => {
   await db.insert(customers).values(CUSTOMERS)
   await db.insert(contracts).values(CONTRACTS)
   await db.insert(sites).values(SITES)
   await db.insert(engineers).values(ENGINEERS)
   await db.insert(holidays).values(buildHolidays([2026, 2027]))
+  await db.insert(alertRules).values(ALERT_RULES)
 }
 
 type SeedTicket = Omit<NewTicket, 'reportedAt' | 'acknowledgedAt' | 'onsiteAt' | 'resolvedAt'> & {

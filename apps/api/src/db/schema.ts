@@ -134,6 +134,14 @@ export const holidays = sqliteTable('holidays', {
   name: text('name').notNull()
 })
 
+// กฎแจ้งเตือน SLA เปิดปิดได้ทีละกฎ (หน้า SLA วันนี้)
+export const alertRules = sqliteTable('alert_rules', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true)
+})
+
 export type Customer = typeof customers.$inferSelect
 export type Contract = typeof contracts.$inferSelect
 export type Site = typeof sites.$inferSelect
@@ -142,3 +150,4 @@ export type Ticket = typeof tickets.$inferSelect
 export type NewTicket = typeof tickets.$inferInsert
 export type TicketEvent = typeof ticketEvents.$inferSelect
 export type Holiday = typeof holidays.$inferSelect
+export type AlertRule = typeof alertRules.$inferSelect
