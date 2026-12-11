@@ -1,7 +1,9 @@
 ---
 name: handoff
-description: สรุปงานที่ค้างอยู่เพื่อส่งต่อให้คนหรือเซสชันถัดไป ใช้เมื่อจะหยุดงานกลางคันหรือเปลี่ยนมือ
-allowed-tools: Read Grep Glob Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git branch *)
+description: อัปเดต HANDOFF.md สรุปสถานะงานก่อนจบวันหรือก่อนส่งต่อ
+argument-hint: "[หมายเหตุเพิ่มเติม]"
+disable-model-invocation: true
+allowed-tools: Read Edit Write Bash(git status) Bash(git log *) Bash(git diff *)
 ---
 
 # ส่งต่องาน (Handoff)
