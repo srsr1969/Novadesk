@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../app'
+import { tickets } from '../../db/schema'
+import { seedReference } from '../../db/seed'
 import { createTestDb, seedBasic, TEST_NOW } from '../../db/test-utils'
 
 // ข้อมูลทดสอบที่ TEST_NOW (พฤหัสบดี 3 ธ.ค. 2569 14:00 เวลาไทย):
@@ -158,5 +160,27 @@ describe('PATCH /api/sla/alert-rules/:id', () => {
     const res = await patch('breach', {})
 
     expect(res.status).toBe(400)
+  })
+})
+
+describe('GET /api/sla/summary: ช่อง "จะเกินภายใน 1 ชม." ของสัญญานับเวลาทำการ', () => {
+  it('นับ Ticket Standard ที่เหลือ 15 นาทีทำการ แม้นอกเวลาทำการเส้นกำหนดอยู่ถัดไปหลายชั่วโมง', async () => {
+    const db = createTestDb()
+    await seedReference(db)
+    // แจ้ง พฤ. 17:15 ตอบรับ 30 นาทีทำการ ตอนนี้ พฤ. 18:30 ใช้ไป 15 เหลือ 15 เส้นกำหนด ศ. 08:45
+    await db.insert(tickets).values({
+      code: 'ND-3001',
+      customerId: 'cus-sriaksorn',
+      contractId: 'ma-2569-021',
+      title: 'ตอบรับค้างนอกเวลาทำการ',
+      priority: 3,
+      status: 'new',
+      reportedAt: new Date('2026-12-03T17:15:00+07:00').toISOString()
+    })
+    const app = createApp({ db, now: () => new Date('2026-12-03T18:30:00+07:00') })
+
+    const body = await (await app.request('/api/sla/summary')).json()
+
+    expect(body.riskWithinHour).toEqual({ count: 1, unassigned: 1 })
   })
 })

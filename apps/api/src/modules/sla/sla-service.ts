@@ -5,7 +5,7 @@ import { notFound } from '../../lib/errors'
 import { listTickets } from '../tickets/ticket-service'
 import { loadHolidays } from './holiday-service'
 import { metSla } from './sla-compliance'
-import { calcSla, dueAt, tierTable } from './sla-engine'
+import { calcSla, tierTable } from './sla-engine'
 import type { SummaryQuery } from './sla-schema'
 
 const WINDOW_DAYS = 30
@@ -44,11 +44,12 @@ export const getSlaSummary = async (db: Db, now: Date, query: SummaryQuery = {})
   }))
 
   const breached = states.filter(({ sla }) => sla.state === 'breach')
-  const dueSoon = states.filter(({ row, sla }) => {
-    if (sla.state === 'paused' || sla.state === 'breach') return false
-    const due = dueAt(row.ticket, row.tier, holidaySet)
-    return due !== null && due.getTime() - now.getTime() <= WARNING_MINUTES * MINUTE_MS
-  })
+  // เหลือไม่เกิน 1 ชม. ตามเวลาที่เหลือของ Engine (Premium นาฬิกา Standard/Basic เวลาทำการ)
+  // ใช้ค่าเดียวกับแถบ SLA ในรายการ เพื่อให้ตัวเลขบนการ์ดตรงกับสิ่งที่ผู้ใช้เห็นในตาราง
+  const dueSoon = states.filter(
+    ({ sla }) =>
+      sla.state !== 'paused' && sla.remainingMinutes > 0 && sla.remainingMinutes <= WARNING_MINUTES
+  )
 
   const recent = rows.filter(({ ticket }) => ticket.reportedAt >= since)
   const missed = recent.filter(({ ticket, tier }) => !metSla(ticket, tier, now, holidaySet))
