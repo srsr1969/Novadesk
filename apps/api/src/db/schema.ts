@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 // ข้อมูลทั้งหมดของ NovaDesk เป็นข้อมูลสมมติ
 // เวลาเก็บเป็นข้อความ ISO 8601 แบบ UTC เช่น 2026-12-03T05:45:00.000Z
@@ -28,6 +28,10 @@ export type EngineerTeam = (typeof ENGINEER_TEAMS)[number]
 // available = ว่าง, busy = ทำงานอื่นอยู่, en_route = กำลังเดินทาง, onsite = อยู่ที่หน้างาน, off = ไม่ได้เข้างาน
 export const ENGINEER_STATUSES = ['available', 'busy', 'en_route', 'onsite', 'off'] as const
 export type EngineerStatus = (typeof ENGINEER_STATUSES)[number]
+
+// ลำดับสถานะการส่งช่าง เปลี่ยนได้ทีละขั้นตามลำดับนี้เท่านั้น
+export const DISPATCH_STATUSES = ['assigned', 'en_route', 'onsite', 'done'] as const
+export type DispatchStatus = (typeof DISPATCH_STATUSES)[number]
 
 export const TICKET_EVENT_KINDS = ['customer_message', 'reply', 'internal_note', 'system'] as const
 export type TicketEventKind = (typeof TICKET_EVENT_KINDS)[number]
@@ -128,6 +132,34 @@ export const ticketEvents = sqliteTable(
   (table) => [index('ticket_events_ticket_idx').on(table.ticketId)]
 )
 
+// การส่งช่างไปหน้างาน Ticket หนึ่งมีการส่งช่างที่ยังไม่จบ (status ไม่ใช่ done) ได้ครั้งละ 1 รายการ
+export const dispatches = sqliteTable(
+  'dispatches',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id),
+    engineerId: text('engineer_id')
+      .notNull()
+      .references(() => engineers.id),
+    status: text('status', { enum: DISPATCH_STATUSES }).notNull().default('assigned'),
+    // ETA (นาที) ตอนส่งช่าง
+    etaMinutes: integer('eta_minutes').notNull(),
+    assignedAt: text('assigned_at').notNull(),
+    enRouteAt: text('en_route_at'),
+    onsiteAt: text('onsite_at'),
+    doneAt: text('done_at')
+  },
+  (table) => [
+    index('dispatches_ticket_idx').on(table.ticketId),
+    // ป้องกันส่งช่างซ้อนกันเมื่อมีคำขอพร้อมกัน
+    uniqueIndex('dispatches_one_active_per_ticket_idx')
+      .on(table.ticketId)
+      .where(sql`${table.status} <> 'done'`)
+  ]
+)
+
 // วันหยุดที่ไม่นับเป็นวันทำการ (ใช้กับสัญญา Standard และ Basic)
 export const holidays = sqliteTable('holidays', {
   date: text('date').primaryKey(),
@@ -140,5 +172,6 @@ export type Site = typeof sites.$inferSelect
 export type Engineer = typeof engineers.$inferSelect
 export type Ticket = typeof tickets.$inferSelect
 export type NewTicket = typeof tickets.$inferInsert
+export type Dispatch = typeof dispatches.$inferSelect
 export type TicketEvent = typeof ticketEvents.$inferSelect
 export type Holiday = typeof holidays.$inferSelect
